@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fPPLF5MHQdNPW34YU7lPmNjKV1iqowxd007vsIafXvw=' 'sha256-8SZHvoWUK3L2BYrEx2QmzWtWPfsT2ieHWgK4lzDr7J0=' 'sha256-+OLVn5ZWsNmzLyAwS7TlocUp0YCqyxn+PgCd8LUSt6U='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fPPLF5MHQdNPW34YU7lPmNjKV1iqowxd007vsIafXvw=' 'sha256-8SZHvoWUK3L2BYrEx2QmzWtWPfsT2ieHWgK4lzDr7J0=' 'sha256-qBRGgdBhXY76PjXTDxlyja7J0QoBafPjyf5Y5w9z9IU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>praxis — ИИ-агенты и автоматизация процессов для бизнеса</title>
 <meta name="description" content="Внедрение ИИ в бизнес: находим работу, которую команда делает руками, и передаём её ИИ-агентам. Отчёты, заявки, расчёты. Кейсы Яндекс Доставки и Еврокрана.">
@@ -1667,6 +1667,10 @@ main{overflow-x:clip}
 body>header:not(.d-hdr-pin):not(.open){position:relative;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .d-hero>.lead{color:#3f3a36}
 #contact .cta.d-cta .d-cta-text p,#contact .cta.d-cta .tel{color:#3f3a36}
+/* 2.10: на телефоне градиент первого экрана растворяется ниже (до 78% вместо 62%), чтобы цвет держался дольше */
+@media(max-width:760px){
+  .d-hero.d-fluid-host>.d-fluid,.d-hero::before{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 78%,transparent 100%)}
+}
 </style>
 </head>
 <body>
@@ -2596,6 +2600,9 @@ void main(){
     hero: ['#f4f4f2', '#ebe6dc', '#f0cdb9', '#e6a68c'],   // персиковый вариант: фон страницы → песок → персик → терракота
     cta:  ['#f1e3dc', '#eedbd1', '#ecc8b6', '#e3a185'],   // персиковый вариант: от мягкого терракотового фона финала
   };
+  // 06.12, версия 2.10, по просьбе Игоря: на телефоне градиент первого экрана ярче — на узком экране виден в основном светлый край палитры
+  const PAL_M = { hero: ['#f2e6dd', '#f0d5c4', '#eab79d', '#dd9172'] };   // персиковый, телефон
+  const narrow = matchMedia('(max-width:760px)').matches;
   function fluid(host, pal, fullBleed) {
     const cv = document.createElement('canvas');
     cv.className = 'd-fluid'; cv.setAttribute('aria-hidden', 'true');
@@ -2642,7 +2649,7 @@ void main(){
     host._fluidRunning = () => !!raf;
   }
   const hero = document.querySelector('.d-hero');
-  if (hero) fluid(hero, PAL.hero, true);
+  if (hero) fluid(hero, narrow ? PAL_M.hero : PAL.hero, true);
   const cta = document.querySelector('#contact .d-cta');
   if (cta) fluid(cta, PAL.cta, false);
 
@@ -2662,8 +2669,11 @@ void main(){
     ul.innerHTML = SYS.map((s) => `<li data-s="${s}"><i></i>${s}</li>`).join('');
     (note || stage.firstElementChild).after(ul);
     const NS = 'http://www.w3.org/2000/svg';
+    // 06.12, версия 2.10, по просьбе Игоря: провода и бегущие точки от систем к агенту сняты (на телефоне сбивались в кучу под рядом систем).
+    // Системы по-прежнему подсвечиваются: on — агент берёт данные, got — сюда ушёл результат. Вернуть провода: WIRES = true.
+    const WIRES = false;
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'd-flow'); svg.setAttribute('aria-hidden', 'true');
-    stage.prepend(svg);
+    if (WIRES) stage.prepend(svg);
     const chips = Object.fromEntries([...ul.children].map((li) => [li.dataset.s, li]));
     const agent = stage.querySelector('.agent');
     const paths = {};
@@ -2688,10 +2698,10 @@ void main(){
         paths[s] = { in: mk(...tgt(steps[1]), 'd-wire'), out: mk(...tgt(result), 'd-wire d-wire-out') };
       });
     };
-    geo(); addEventListener('resize', geo); document.fonts && document.fonts.ready.then(geo);
+    if (WIRES) { geo(); addEventListener('resize', geo); document.fonts && document.fonts.ready.then(geo); }
     // импульсы: точки с хвостом бегут по проводу
     const dots = [];
-    const pulse = (path, rev) => { const len = path.getTotalLength(); const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'd-pulse');
+    const pulse = (path, rev) => { if (!path) return; const len = path.getTotalLength(); const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'd-pulse');
       g.innerHTML = '<circle r="9" class="halo"/><circle r="3.5"/>'; svg.appendChild(g); dots.push({ g, path, len, rev, t0: performance.now(), dur: 900 + Math.random() * 300 }); if (!rafP) rafP = requestAnimationFrame(tick); };
     let rafP = 0;
     const tick = (now) => {
@@ -2711,14 +2721,14 @@ void main(){
         plan.from.forEach((s) => chips[s].classList.add('on'));
       }
       if (plan && st[1] === 'on' && !burst) {
-        plan.from.forEach((s) => paths[s].in.classList.add('on'));
-        const fire = () => plan && plan.from.forEach((s, i) => setTimeout(() => pulse(paths[s].in, false), i * 160));
+        plan.from.forEach((s) => paths[s]?.in.classList.add('on'));
+        const fire = () => plan && plan.from.forEach((s, i) => setTimeout(() => pulse(paths[s]?.in, false), i * 160));
         fire(); burst = setInterval(fire, 420);
       }
-      if (plan && st[1] === 'done' && burst) { clearInterval(burst); burst = 0; plan.from.forEach((s) => paths[s].in.classList.remove('on')); }
+      if (plan && st[1] === 'done' && burst) { clearInterval(burst); burst = 0; plan.from.forEach((s) => paths[s]?.in.classList.remove('on')); }
       if (plan && result.classList.contains('show') && plan.to && !chips[plan.to].classList.contains('got')) {
-        paths[plan.to].out.classList.add('on'); pulse(paths[plan.to].out, true);
-        setTimeout(() => chips[plan.to].classList.add('got'), 850);
+        paths[plan.to]?.out.classList.add('on'); pulse(paths[plan.to]?.out, true);
+        setTimeout(() => chips[plan.to].classList.add('got'), WIRES ? 850 : 300);
       }
     };
     const mo = new MutationObserver(sync);
