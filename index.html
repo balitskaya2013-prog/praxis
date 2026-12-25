@@ -1547,6 +1547,8 @@ main>#demo{margin-top:72px}
 
 @media(max-width:767px){#systems dl{padding:4px 18px}#systems dl div{grid-template-columns:108px minmax(0,1fr);gap:12px;padding:12px 0}#systems dt{font-size:13px!important;white-space:nowrap}#systems dd{font-size:14px!important;font-weight:400;line-height:1.5;letter-spacing:-.01em}#systems dd span:not(:last-child)::after{content:","!important;margin:0 .3em 0 0}}
 
+@media(max-width:767px){.moving .wait{opacity:0}.moving .stages .product .note{animation-delay:0s}.stages summary::after{padding-right:0;text-wrap:balance}}
+
 .task .task-line{min-height:1.3em;padding-bottom:8px}
 </style><style id="gantt">
 .gantt{position:relative;margin-top:14px;--label:176px}
@@ -2976,9 +2978,15 @@ function updateWalk(){
   css(walk,'--walk-pos',String(prog));
   selectStep(k);
 }
+const phone=matchMedia('(max-width:767px)');
 function playEntry(el){
+  const waited=el.classList.contains('wait');el.classList.remove('wait');
   if(seen.has(el)||!enabled)return;
   seen.add(el);
+  if(phone.matches){
+    if(waited)animate(el,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.22,.61,.36,1)'});
+    return;
+  }
   const i=covers.indexOf(el);
   if(i>=0){
     const d=innerWidth<768?0:i*90;
@@ -3017,6 +3025,11 @@ if(hasObserver){
     for(const entry of list)mark(entry.target,entry.isIntersecting);
     dirty=true;schedule();
   },{rootMargin:'0px 0px -2% 0px',threshold:0});
+  if(phone.matches)for(const el of entries){
+    if(el.matches('.film'))continue;
+    const b=el.getBoundingClientRect();
+    if(b.height>0&&b.top>=innerHeight)el.classList.add('wait');
+  }
   for(const node of targets)observer.observe(node);
 }
 function readVisibility(){
@@ -3036,7 +3049,7 @@ function track(){
     item.depth=enabled&&item.zone===hero?clamp(-box.top,0,item.h)*.083:0;
   }
   for(const el of covers){
-    if(displayed.has(el)&&enabled){
+    if(displayed.has(el)&&enabled&&!phone.matches){
       const box=el.getBoundingClientRect();
       const depth=clamp((innerHeight/2-box.top-box.height/2)/innerHeight,-1,1)*18;
       css(el,'--depth',depth.toFixed(2)+'px');
@@ -3143,7 +3156,7 @@ for(const el of [...covers,...many('.formats-grid article')]){
   el.addEventListener('pointerleave',()=>resetCard(el));
 }
 for(const btn of many('[data-filter]'))btn.addEventListener('click',()=>{
-  many('.case-row:not([hidden]):not([data-folded])').forEach((row,i)=>{seen.add(row);rise(row,Math.min(i*45,210),12)});
+  many('.case-row:not([hidden]):not([data-folded])').forEach((row,i)=>{seen.add(row);row.classList.remove('wait');rise(row,Math.min(i*45,210),12)});
   resize();
 });
 one('.end-links a[href="#use"]')?.addEventListener('click',ev=>{
@@ -3383,12 +3396,12 @@ const fit=()=>{const g=box.cloneNode(true),q=s=>g.querySelector(s);g.classList.r
  for(const x of T){q('.task-line span').textContent=x[0];q('.task-sys').replaceChildren(...[...x[1],x[2]].filter(Boolean).map(s=>{const li=document.createElement('li');li.textContent=s;return li}));const b=document.createElement('b'),m=document.createElement('small');b.textContent=x[3];m.textContent=x[4];q('.task-res span').replaceChildren(b,m);h=Math.max(h,g.offsetHeight)}
  g.remove();box.style.minHeight=h+'px'};
 fit();document.fonts&&document.fonts.ready.then(fit);let fw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fw){fw=innerWidth;fit()}});
-(async()=>{for(let k=0;;k=(k+1)%T.length){const x=T[k];await wait(k?0:900);
+(async()=>{for(let k=0;;k=(k+1)%T.length){const x=T[k];await wait(k?0:400);
  ul.replaceChildren();out.textContent='';res.className='';box.classList.add('typing');
- for(const c of x[0]){out.textContent+=c;await wait(38)}
+ for(const c of x[0]){out.textContent+=c;await wait(22)}
  box.classList.remove('typing');chips(x);
- for(const li of ul.children){await wait(700);li.className=li.textContent===x[2]?'got':'on'}
- await wait(500);{const b=document.createElement('b');b.textContent=x[3];const m=document.createElement('small');m.textContent=x[4];res.replaceChildren(b,m)}res.className='show';await wait(3800)}})();
+ for(const li of ul.children){await wait(400);li.className=li.textContent===x[2]?'got':'on'}
+ await wait(300);{const b=document.createElement('b');b.textContent=x[3];const m=document.createElement('small');m.textContent=x[4];res.replaceChildren(b,m)}res.className='show';await wait(3800)}})();
 })();</script><style id="one-cta">.bar .telegram{transition:background .2s,opacity .2s,visibility .2s}html:not(.past-hero) .bar .telegram{opacity:0;visibility:hidden;pointer-events:none}@media(max-width:767px){html:not(.head-cta) .bar .telegram{opacity:0;visibility:hidden;pointer-events:none}}</style>
 <script>(function(){var h=document.documentElement,b=document.querySelectorAll('.hero .actions .primary,.estimate .consult');if(!('IntersectionObserver' in window)){h.classList.add('head-cta','past-hero');return}var seen=new Set();var o=new IntersectionObserver(function(l){l.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target)});h.classList.toggle('head-cta',!seen.size);h.classList.toggle('past-hero',!seen.has(b[0]))},{rootMargin:'-72px 0px 0px 0px'});b.forEach(function(x){o.observe(x)})})()</script>
 </body>
